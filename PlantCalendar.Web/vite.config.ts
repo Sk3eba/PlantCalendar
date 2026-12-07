@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/plants': 'http://localhost:5251',
       '/species': 'http://localhost:5251',
+      '/calendar': 'http://localhost:5251',
     },
   },
 })

@@ -13,15 +13,26 @@ public static class PlantsEndpoints
         var group = app.MapGroup("/plants");
 
         // GET /plants
-        group.MapGet("/", async (PlantCalendarContext dbContext) 
-            => await dbContext.Plants.Include(plant => plant.Species).Select(plant => new PlantSummaryDto (
+        group.MapGet("/", async (PlantCalendarContext dbContext) =>
+        {
+            var plants = await dbContext.Plants
+                .Include(plant => plant.Species)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return plants.Select(plant => new PlantSummaryDto(
                 plant.Id,
                 plant.Name,
                 plant.WateringFrequencyDays,
-                plant.Species!.Name
-            ))
-            .AsNoTracking()
-            .ToListAsync());
+                plant.Species!.Name,
+                plant.LastWateredAt is null
+                    ? null
+                    : DateTime.SpecifyKind(
+                        plant.LastWateredAt.Value,
+                        DateTimeKind.Utc
+                    ).AddDays(plant.WateringFrequencyDays)
+            )).ToList();
+        });
 
         // GET /plants/1
         group.MapGet("/{id}", async (int id, PlantCalendarContext dbContext) => 
@@ -84,6 +95,42 @@ public static class PlantsEndpoints
             await dbContext.Plants.Where(plant => plant.Id == id).ExecuteDeleteAsync();
 
             return Results.NoContent();
+        });
+
+
+        group.MapPost("/{id:int}/water", async (int id, PlantCalendarContext dbContext) =>
+        {
+            var plant = await dbContext.Plants.FindAsync(id);
+
+            if (plant is null) return Results.NotFound();
+
+            plant.LastWateredAt = DateTime.UtcNow;
+            await dbContext.SaveChangesAsync();
+
+            return Results.NoContent();
+        });
+
+        // GET /calendar/watering
+        app.MapGet("/calendar/watering", async (PlantCalendarContext dbContext) =>
+        {
+            var wateredPlants = await dbContext.Plants
+                .Include(plant => plant.Species)
+                .Where(plant => plant.LastWateredAt != null)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return wateredPlants
+                .Select(plant => new WateringReminderDto(
+                    plant.Id,
+                    plant.Name,
+                    plant.Species!.Name,
+                    DateTime.SpecifyKind(
+                        plant.LastWateredAt!.Value,
+                        DateTimeKind.Utc
+                    ).AddDays(plant.WateringFrequencyDays)
+                ))
+                .OrderBy(reminder => reminder.WateringDate)
+                .ToList();
         });
     }
 }
