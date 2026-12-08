@@ -8,7 +8,7 @@ builder.AddPlantCalendarDb();
 
 var app = builder.Build();
 
-app.MapGamesEndpoints();
+app.MapPlantsEndpoints();
 app.MapSpeciesEndpoints();
 
 app.MigrateDb();

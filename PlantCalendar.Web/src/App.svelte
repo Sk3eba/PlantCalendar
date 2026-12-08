@@ -13,7 +13,7 @@
     id: number
     name: string
     wateringFrequencyDays: number
-    speciesId: number
+    speciesName: string
   }
 
   type Species = {
@@ -39,7 +39,7 @@
   let species = $state<Species[]>([])
   let name = $state('')
   let wateringFrequencyDays = $state(7)
-  let speciesId = $state(0)
+  let speciesName = $state('')
   let editingId = $state<number | null>(null)
   let error = $state('')
   let isLoading = $state(true)
@@ -48,6 +48,16 @@
   let reminders = $state<WateringReminder[]>([])
   let isLoadingCalendar = $state(false)
   let wateringPlantId = $state<number | null>(null)
+  let speciesSuggestionsOpen = $state(false)
+  let filteredSpecies = $derived.by(() => {
+    const query = speciesName.trim().toLocaleLowerCase('pl-PL')
+
+    return species
+      .filter((item) =>
+        item.name.toLocaleLowerCase('pl-PL').startsWith(query),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name, 'pl-PL'))
+  })
   let now = $state(Date.now())
   let calendarMonth = $state(
     new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -97,6 +107,11 @@
     })
   })
 
+  function selectSpecies(value: string) {
+    speciesName = value
+    speciesSuggestionsOpen = false
+  }
+
   function localDateKey(year: number, month: number, day: number) {
     const formattedMonth = String(month + 1).padStart(2, '0')
     const formattedDay = String(day).padStart(2, '0')
@@ -117,10 +132,9 @@
     return `${part('year')}-${part('month')}-${part('day')}`
   }
 
-  function formatDateTime(value: string) {
+  function formatDate(value: string) {
     return new Intl.DateTimeFormat('pl-PL', {
       dateStyle: 'medium',
-      timeStyle: 'short',
       timeZone: 'Europe/Warsaw',
     }).format(new Date(value))
   }
@@ -158,9 +172,6 @@
       plants = (await plantsResponse.json()) as Plant[]
       species = (await speciesResponse.json()) as Species[]
 
-      if (!species.some((item) => item.id === speciesId)) {
-        speciesId = species[0]?.id ?? 0
-      }
     } catch (caught) {
       error = messageFrom(caught)
     } finally {
@@ -172,7 +183,7 @@
     editingId = null
     name = ''
     wateringFrequencyDays = 7
-    speciesId = species[0]?.id ?? 0
+    speciesName = ''
   }
 
   async function savePlant(event: SubmitEvent) {
@@ -183,7 +194,7 @@
     const payload = {
       name,
       wateringFrequencyDays,
-      speciesId,
+      speciesName,
     }
 
     try {
@@ -217,7 +228,7 @@
       editingId = details.id
       name = details.name
       wateringFrequencyDays = details.wateringFrequencyDays
-      speciesId = details.speciesId
+      speciesName = details.speciesName
     } catch (caught) {
       error = messageFrom(caught)
     }
@@ -302,15 +313,13 @@
 </script>
 
 <svelte:head>
-  <title>Mój kalendarz roślin</title>
+  <title>Kalendarz roślin</title>
   <meta name="description" content="Lista roślin i kalendarz podlewania" />
 </svelte:head>
 
 <main class="page">
   <header>
-    <p class="eyebrow">DOMOWA ZIELEŃ</p>
     <h1>Mój ogród</h1>
-    <p class="subtitle">Rośliny pod dobrą opieką, podlewanie pod kontrolą.</p>
   </header>
 
   <nav class="view-navigation" aria-label="Widoki">
@@ -344,14 +353,40 @@
           <input bind:value={name} maxlength="50" required placeholder="np. Monstera" />
         </label>
 
-        <label>
-          Gatunek
-          <select bind:value={speciesId} required disabled={species.length === 0}>
-            {#each species as item (item.id)}
-              <option value={item.id}>{item.name}</option>
-            {/each}
-          </select>
-        </label>
+        <div class="species-field">
+          <label for="species-name">Gatunek</label>
+
+          <div class="species-autocomplete">
+            <input
+              id="species-name"
+              bind:value={speciesName}
+              onfocus={() => (speciesSuggestionsOpen = true)}
+              oninput={() => (speciesSuggestionsOpen = true)}
+              onblur={() => (speciesSuggestionsOpen = false)}
+              maxlength="100"
+              required
+              placeholder="np. monstera dziurawa"
+              autocomplete="off"
+              aria-controls="species-suggestions"
+            />
+
+            {#if speciesSuggestionsOpen && speciesName.trim() && filteredSpecies.length > 0}
+              <ul id="species-suggestions" class="species-suggestions">
+                {#each filteredSpecies as item (item.id)}
+                  <li>
+                    <button
+                      type="button"
+                      onmousedown={(event) => event.preventDefault()}
+                      onclick={() => selectSpecies(item.name)}
+                    >
+                      {item.name}
+                    </button>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
+        </div>
 
         <label>
           Podlewanie co (dni)
@@ -364,7 +399,7 @@
         </label>
 
         <div class="form-actions">
-          <button type="submit" disabled={isSaving || species.length === 0}>
+          <button type="submit" disabled={isSaving}>
             {isSaving
               ? 'Zapisywanie…'
               : editingId === null
@@ -381,7 +416,7 @@
       </form>
 
       {#if species.length === 0 && !isLoading}
-        <p class="hint">API nie zwróciło gatunków — bez nich nie można dodać rośliny.</p>
+        <p class="hint">API nie zwróciło gatunków - bez nich nie można dodać rośliny.</p>
       {/if}
     </section>
 
@@ -406,7 +441,7 @@
                 <p class="frequency">Podlewanie co {plant.wateringFrequencyDays} dni</p>
                 {#if isWatered(plant)}
                   <p class="watering-status">
-                    Następne podlewanie: {formatDateTime(plant.nextWateringDate!)}
+                    Następne podlewanie: {formatDate(plant.nextWateringDate!)}
                   </p>
                 {/if}
               </div>

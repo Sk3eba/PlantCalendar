@@ -30,15 +30,14 @@ namespace PlantCalendar.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("SpeciesId")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("SpeciesName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("WateringFrequencyDays")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("SpeciesId");
 
                     b.ToTable("Plants");
                 });
@@ -56,17 +55,6 @@ namespace PlantCalendar.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Species");
-                });
-
-            modelBuilder.Entity("PlantCalendar.Api.Model.Plant", b =>
-                {
-                    b.HasOne("PlantCalendar.Api.Model.Species", "Species")
-                        .WithMany()
-                        .HasForeignKey("SpeciesId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Species");
                 });
 #pragma warning restore 612, 618
         }

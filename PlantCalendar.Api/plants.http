@@ -8,9 +8,9 @@ POST http://localhost:5251/plants
 Content-Type: application/json
 
 {
-    "name": "sigma2",
+    "name": "a",
     "WateringFrequencyDays": "11",
-    "SpeciesId": "4"
+    "SpeciesName": "monstera"
 }
 
 ###
@@ -18,9 +18,9 @@ PUT http://localhost:5251/plants/1
 Content-Type: application/json
 
 {
-    "name": "tuff",
+    "name": "b",
     "WateringFrequencyDays": "4",
-    "SpeciesId": "2"
+    "SpeciesName": "abc"
 }
 
 ###

@@ -8,7 +8,7 @@ namespace PlantCalendar.Api.Endpoints;
 public static class PlantsEndpoints
 {
     const string GetPlantEndpointName = "GetPlant";
-    public static void MapGamesEndpoints(this WebApplication app)
+    public static void MapPlantsEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/plants");
 
@@ -16,7 +16,6 @@ public static class PlantsEndpoints
         group.MapGet("/", async (PlantCalendarContext dbContext) =>
         {
             var plants = await dbContext.Plants
-                .Include(plant => plant.Species)
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -24,7 +23,7 @@ public static class PlantsEndpoints
                 plant.Id,
                 plant.Name,
                 plant.WateringFrequencyDays,
-                plant.Species!.Name,
+                plant.SpeciesName,
                 plant.LastWateredAt is null
                     ? null
                     : DateTime.SpecifyKind(
@@ -44,7 +43,7 @@ public static class PlantsEndpoints
                     plant.Id,
                     plant.Name,
                     plant.WateringFrequencyDays,
-                    plant.SpeciesId
+                    plant.SpeciesName
                 )
             );
         })
@@ -56,7 +55,7 @@ public static class PlantsEndpoints
             Plant plant = new()
             {
                 Name = newPlant.Name,
-                SpeciesId = newPlant.SpeciesId,
+                SpeciesName = newPlant.SpeciesName,
                 WateringFrequencyDays = newPlant.WateringFrequencyDays
             };
 
@@ -67,13 +66,13 @@ public static class PlantsEndpoints
                 plant.Id,
                 plant.Name,
                 plant.WateringFrequencyDays,
-                plant.SpeciesId
+                plant.SpeciesName
             );
 
             return Results.CreatedAtRoute(GetPlantEndpointName, new { id = plantDto.Id }, plantDto);
         });
 
-        // PUT /games/1
+        // PUT /plants/1
         group.MapPut("/{id}", async (int id, UpdatePlantDto updatedPlant, PlantCalendarContext dbContext) =>
         {
             var existingPlant = await dbContext.Plants.FindAsync(id);
@@ -82,14 +81,14 @@ public static class PlantsEndpoints
 
             existingPlant.Name = updatedPlant.Name;
             existingPlant.WateringFrequencyDays = updatedPlant.WateringFrequencyDays;
-            existingPlant.SpeciesId = updatedPlant.SpeciesId;
+            existingPlant.SpeciesName = updatedPlant.SpeciesName;
 
             await dbContext.SaveChangesAsync();
 
             return Results.NoContent();
         });
 
-        // DELETE /games/1
+        // DELETE /plants/1
         group.MapDelete("/{id}", async (int id, PlantCalendarContext dbContext) =>
         {
             await dbContext.Plants.Where(plant => plant.Id == id).ExecuteDeleteAsync();
@@ -114,7 +113,6 @@ public static class PlantsEndpoints
         app.MapGet("/calendar/watering", async (PlantCalendarContext dbContext) =>
         {
             var wateredPlants = await dbContext.Plants
-                .Include(plant => plant.Species)
                 .Where(plant => plant.LastWateredAt != null)
                 .AsNoTracking()
                 .ToListAsync();
@@ -123,7 +121,7 @@ public static class PlantsEndpoints
                 .Select(plant => new WateringReminderDto(
                     plant.Id,
                     plant.Name,
-                    plant.Species!.Name,
+                    plant.SpeciesName,
                     DateTime.SpecifyKind(
                         plant.LastWateredAt!.Value,
                         DateTimeKind.Utc

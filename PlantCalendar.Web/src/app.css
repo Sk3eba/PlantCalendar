@@ -420,3 +420,49 @@ button.watering-done:disabled {
     margin-left: 0;
   }
 }
+
+.species-field {
+  display: grid;
+  gap: 8px;
+  color: #47574a;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.species-autocomplete {
+  position: relative;
+}
+
+.species-suggestions {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid #d5dfd1;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 8px 24px #263c2420;
+}
+
+.species-suggestions button {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #23352a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.species-suggestions button:hover,
+.species-suggestions button:focus-visible {
+  background: #f3f6ef;
+}
